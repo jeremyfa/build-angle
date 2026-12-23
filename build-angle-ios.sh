@@ -102,6 +102,15 @@ mkdir -p build/ios/simulator-combined
 # Get list of all frameworks from simulator-arm64 build
 FRAMEWORKS=$(ls build/ios/simulator-arm64/)
 
+# ANGLE does not set CFBundleShortVersionString, but App Store validation
+# requires it. Add it before the simulator Info.plist is derived from this one.
+for FRAMEWORK in $FRAMEWORKS; do
+    DEVICE_PLIST="build/ios/arm64/$FRAMEWORK/Info.plist"
+    if [ -f "$DEVICE_PLIST" ] && ! /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$DEVICE_PLIST" > /dev/null 2>&1; then
+        /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0" "$DEVICE_PLIST"
+    fi
+done
+
 # Create combined simulator frameworks
 for FRAMEWORK in $FRAMEWORKS; do
     echo "Creating combined simulator framework for $FRAMEWORK..."
